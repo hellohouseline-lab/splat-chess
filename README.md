@@ -42,7 +42,7 @@ The illusion is strongest when the app knows your real screen size and how far a
 2. **I'm sitting about 50 cm away**: sit at arm's length, look at the screen, press it. This sets the distance reading.
 3. If leaning right moves the view the wrong way, tick **Flip left and right**. Some cameras (often phone front cameras) send a mirror image.
 
-**Board size**, **Viewing angle** (lower is flatter, like sitting at the table) and **Depth behind the screen** change the look. Settings are saved in the browser.
+**Board size**, **Viewing angle** (lower is flatter, like sitting at the table) **Depth behind the screen** and **Board position** (higher or lower on the screen) change the look. Settings are saved in the browser.
 
 ## How it works
 

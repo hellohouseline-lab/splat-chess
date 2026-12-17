@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { clampEye, offAxisFrustum } from "../math/offAxis";
 
 const UP = new THREE.Vector3(0, 1, 0);
+/** A typical distance from your eyes to the screen, metres. */
+const NORMAL_EYE_DISTANCE = 0.55;
 
 /**
  * Treats the screen as a pane of glass hanging above the board. Your real eye
@@ -16,9 +18,11 @@ export class ViewWindow {
   /** How much bigger than life the scene is drawn. */
   scale = 1;
   /** Angle you look down at the board, radians. */
-  tilt = THREE.MathUtils.degToRad(30);
+  tilt = THREE.MathUtils.degToRad(25);
   /** How far behind the glass the middle of the board sits, metres. */
   depth = 0.2;
+  /** How far down the screen to move the board, as a share of the screen's height (0.1 = 10%). */
+  drop = 0;
   /** Which side of the board you're on: 0 = White, PI = Black. Animated when the board turns. */
   side = 0;
   private sideTarget = 0;
@@ -29,6 +33,7 @@ export class ViewWindow {
   private readonly glassPos = new THREE.Vector3();
   private readonly glassQuat = new THREE.Quaternion();
   private readonly m = new THREE.Matrix4();
+  private readonly up = new THREE.Vector3();
 
   turnTo(side: "w" | "b"): void {
     this.sideTarget = side === "w" ? 0 : Math.PI;
@@ -56,6 +61,15 @@ export class ViewWindow {
     ).add(this.target);
     this.m.lookAt(this.glassPos, this.target, UP);
     this.glassQuat.setFromRotationMatrix(this.m);
+
+    // To move the board down the screen, slide the glass up within its own plane. The
+    // board sits behind the glass, so it moves a little less than the glass does; the
+    // last factor makes up for that at a normal sitting distance.
+    if (this.drop !== 0) {
+      const usual = NORMAL_EYE_DISTANCE / this.scale;
+      const slide = this.drop * (this.heightM / this.scale) * ((usual + d) / usual);
+      this.glassPos.addScaledVector(this.up.set(0, 1, 0).applyQuaternion(this.glassQuat), slide);
+    }
 
     // Scaling the eye and the glass down is the same as scaling the scene up.
     const eye = clampEye(this.eye);

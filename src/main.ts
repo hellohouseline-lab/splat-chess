@@ -55,6 +55,7 @@ function resize(): void {
 function applySettings(): void {
   view.tilt = THREE.MathUtils.degToRad(settings.tiltDeg);
   view.depth = settings.depthCm / 100;
+  view.drop = settings.dropPct / 100;
   document.body.classList.toggle("show-camera", settings.showCamera);
   resize();
 }
@@ -315,6 +316,7 @@ const format: Partial<Record<keyof Settings, (v: number) => string>> = {
   zoom: (v) => `${v.toFixed(2)}×`,
   tiltDeg: (v) => `${v}°`,
   depthCm: (v) => `${v} cm`,
+  dropPct: (v) => (v === 0 ? "centred" : `${Math.abs(v)}% ${v > 0 ? "lower" : "higher"}`),
 };
 
 function syncForm(): void {

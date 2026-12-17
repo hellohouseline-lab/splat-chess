@@ -11,6 +11,8 @@ export interface Settings {
   tiltDeg: number;
   /** Middle of the board, centimetres behind the glass. */
   depthCm: number;
+  /** Moves the board down the screen, as a percentage of its height (negative moves it up). */
+  dropPct: number;
   mirrored: boolean;
   autoTurn: boolean;
   showCamera: boolean;
@@ -25,8 +27,9 @@ export function defaultSettings(): Settings {
     webcamFov: 62,
     distanceScale: 1,
     zoom: 1,
-    tiltDeg: 30,
+    tiltDeg: 25,
     depthCm: 20,
+    dropPct: 8,
     mirrored: false,
     autoTurn: false,
     showCamera: false,
