@@ -432,11 +432,12 @@ export class ChessTable {
   private pick(e: PointerEvent): { square: string | null; piece: Piece | null; boardPoint: THREE.Vector3 | null } {
     const ray = this.ray(e);
     const boardPoint = ray.intersectPlane(this.plane, new THREE.Vector3());
-    // Walk along the ray from just above the tallest piece down to the board,
-    // and stop at the first piece whose silhouette it passes through. Pieces
-    // are treated as a wide base with a narrower body, which matches what you
-    // see far better than a box does.
+    // Walk along the ray from just above the tallest piece down to the board and note
+    // every piece whose silhouette it passes through, nearest first. Pieces are treated
+    // as a wide base with a narrower body, which matches what you see far better than a
+    // box does.
     const onBoard = this.pieces.filter((p) => p.where.kind === "square" && !p.fade?.dispose);
+    const hits: Piece[] = [];
     const top = 1.75 * SQUARE + PICKED_UP;
     const dy = ray.direction.y;
     if (dy < -1e-4) {
@@ -446,18 +447,27 @@ export class ChessTable {
       for (let t = tStart; t <= tEnd; t += 0.0008) {
         ray.at(t, pt);
         for (const p of onBoard) {
+          if (hits.includes(p)) continue;
           const { height, radius } = PIECE_SIZE[p.type];
           const y = pt.y - p.lift;
           if (y < 0 || y > height * SQUARE) continue;
           const r = radius * SQUARE * (y < height * SQUARE * 0.22 ? 1 : 0.68);
-          if ((pt.x - p.pos.x) ** 2 + (pt.z - p.pos.z) ** 2 < r * r) {
-            return { square: (p.where as { square: string }).square, piece: p, boardPoint };
-          }
+          if ((pt.x - p.pos.x) ** 2 + (pt.z - p.pos.z) ** 2 < r * r) hits.push(p);
         }
       }
     }
-    const square = boardPoint ? worldToSquare(boardPoint.x, boardPoint.z) : null;
-    return { square, piece: square ? this.pieceOn(square) ?? null : null, boardPoint };
+    const boardSquare = boardPoint ? worldToSquare(boardPoint.x, boardPoint.z) : null;
+    // When a tap or click passes through more than one piece (easy on a small phone
+    // screen), choose the one that makes sense: a capture first, then one of your
+    // own pieces that can move, then the square under the pointer if it's a legal move.
+    const sq = (p: Piece) => (p.where as { square: string }).square;
+    const turn = this.chess.turn();
+    const chosen =
+      hits.find((p) => this.selected !== null && this.legal.has(sq(p))) ??
+      hits.find((p) => p.color === turn && this.chess.moves({ square: sq(p) as Square }).length > 0) ??
+      (boardSquare && this.selected !== null && this.legal.has(boardSquare) ? null : hits[0]);
+    if (chosen) return { square: sq(chosen), piece: chosen, boardPoint };
+    return { square: boardSquare, piece: boardSquare ? this.pieceOn(boardSquare) ?? null : null, boardPoint };
   }
 
   private bindInput(): void {

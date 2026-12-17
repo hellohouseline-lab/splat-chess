@@ -86,6 +86,9 @@ const goal = new THREE.Vector3();
 let lastCameraEye: THREE.Vector3 | null = null;
 
 window.addEventListener("pointermove", (e) => {
+  // Only a real mouse steers the view. A finger on a phone would make the board slide
+  // towards every tap, so touch leaves the view where it is.
+  if (e.pointerType !== "mouse") return;
   mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
   mouse.y = -((e.clientY / window.innerHeight) * 2 - 1);
 });
