@@ -22,5 +22,3 @@ export const AVERAGE_PUPIL_DISTANCE = 0.063;
 /** Where your eyes are assumed to be when nothing is tracking them (window-local, metres). */
 export const DEFAULT_EYE = { x: 0, y: 0.04, z: 0.55 };
 
-/** The "reference" screen the scene is framed for (a 14 inch laptop), in metres. */
-export const REFERENCE_SCREEN = { width: 0.3, height: 0.196 };

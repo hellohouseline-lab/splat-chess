@@ -1,7 +1,8 @@
 import "./style.css";
 import * as THREE from "three";
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
-import { DEFAULT_EYE, REFERENCE_SCREEN } from "./config";
+import { DEFAULT_EYE } from "./config";
+import { fitBoardScale, usualEyeDistance } from "./math/fit";
 import { ViewWindow } from "./scene/viewWindow";
 import { boardSplats, dustSplats, tableSplats } from "./splats/board";
 import { ChessTable, type GameStatus } from "./game/table";
@@ -48,13 +49,21 @@ function resize(): void {
   const mpp = metresPerPx();
   view.widthM = w * mpp;
   view.heightM = h * mpp;
-  const fit = Math.min(view.widthM / REFERENCE_SCREEN.width, view.heightM / REFERENCE_SCREEN.height);
+  // Size the board like a real one standing `depth` behind your screen, filling the window.
+  const fit = fitBoardScale({
+    screenW: view.widthM,
+    screenH: view.heightM,
+    eye: view.usualEye,
+    depth: view.depth,
+    tilt: view.tilt,
+  });
   view.scale = fit * settings.zoom;
 }
 
 function applySettings(): void {
   view.tilt = THREE.MathUtils.degToRad(settings.tiltDeg);
   view.depth = settings.depthCm / 100;
+  view.usualEye = usualEyeDistance(settings.screenWidthCm / 100);
   view.drop = settings.dropPct / 100;
   document.body.classList.toggle("show-camera", settings.showCamera);
   resize();
@@ -106,6 +115,9 @@ function cameraLooksMirrored(): boolean {
 }
 
 function updateEye(now: number, dt: number): void {
+  home.z = view.usualEye;
+  // Phones are held closer, so the mouse and idle sway move a little less there.
+  const reach = view.usualEye / 0.55;
   const ease = (rate: number) => 1 - Math.exp(-dt * rate);
   if (mode === "head") {
     const fresh = tracker.poll(now);
@@ -131,12 +143,16 @@ function updateEye(now: number, dt: number): void {
     return;
   }
   if (mode === "mouse") {
-    if (!mouse.down) goal.set(home.x + mouse.x * 0.16, home.y + mouse.y * 0.1, home.z);
+    if (!mouse.down) goal.set(home.x + mouse.x * 0.16 * reach, home.y + mouse.y * 0.1 * reach, home.z);
     view.eye.lerp(goal, ease(6));
     return;
   }
   const t = now / 1000;
-  goal.set(home.x + Math.sin(t * 0.45) * 0.13, home.y + Math.sin(t * 0.31) * 0.05, home.z + Math.sin(t * 0.21) * 0.07);
+  goal.set(
+    home.x + Math.sin(t * 0.45) * 0.13 * reach,
+    home.y + Math.sin(t * 0.31) * 0.05 * reach,
+    home.z + Math.sin(t * 0.21) * 0.07 * reach,
+  );
   view.eye.lerp(goal, ease(3));
 }
 

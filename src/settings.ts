@@ -1,3 +1,5 @@
+import { defaultDepth } from "./math/fit";
+
 export interface Settings {
   /** Physical width of your whole screen, in centimetres. */
   screenWidthCm: number;
@@ -19,17 +21,22 @@ export interface Settings {
   showCamera: boolean;
 }
 
-const KEY = "splat-chess-settings-v1";
+const KEY = "splat-chess-settings-v2";
+/** Settings saved before the board was placed at a real depth behind the screen. */
+const OLD_KEY = "splat-chess-settings-v1";
+/** Old values that mean something different now, so they start fresh. */
+const NOT_CARRIED_OVER = ["depthCm", "zoom", "dropPct", "mirrored"];
 
 export function defaultSettings(): Settings {
+  // A MacBook's screen is about 0.2 mm per CSS pixel; close enough to start.
+  const screenWidthCm = Math.round(window.screen.width * 0.02 * 10) / 10;
   return {
-    // A MacBook's screen is about 0.2 mm per CSS pixel; close enough to start.
-    screenWidthCm: Math.round(window.screen.width * 0.02 * 10) / 10,
+    screenWidthCm,
     webcamFov: 62,
     distanceScale: 1,
     zoom: 1,
     tiltDeg: 25,
-    depthCm: 20,
+    depthCm: Math.round(defaultDepth(screenWidthCm / 100) * 100),
     dropPct: 8,
     flipLeftRight: false,
     autoTurn: false,
@@ -41,6 +48,12 @@ export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return { ...defaultSettings(), ...JSON.parse(raw) };
+    const old = localStorage.getItem(OLD_KEY);
+    if (old) {
+      const kept = JSON.parse(old) as Record<string, unknown>;
+      for (const key of NOT_CARRIED_OVER) delete kept[key];
+      return { ...defaultSettings(), ...kept };
+    }
   } catch {
     // ignore broken saved settings
   }

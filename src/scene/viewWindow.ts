@@ -2,8 +2,6 @@ import * as THREE from "three";
 import { clampEye, offAxisFrustum } from "../math/offAxis";
 
 const UP = new THREE.Vector3(0, 1, 0);
-/** A typical distance from your eyes to the screen, metres. */
-const NORMAL_EYE_DISTANCE = 0.55;
 
 /**
  * Treats the screen as a pane of glass hanging above the board. Your real eye
@@ -15,11 +13,13 @@ export class ViewWindow {
   /** Physical size of the canvas on your screen, metres. */
   widthM = 0.3;
   heightM = 0.196;
-  /** How much bigger than life the scene is drawn. */
+  /** Real size of the scene compared with its own units (the real board is 0.28 m times this). */
   scale = 1;
+  /** Usual distance from your eyes to the screen, metres. */
+  usualEye = 0.55;
   /** Angle you look down at the board, radians. */
   tilt = THREE.MathUtils.degToRad(25);
-  /** How far behind the glass the middle of the board sits, metres. */
+  /** How far behind the glass the middle of the board really sits, metres. */
   depth = 0.2;
   /** How far down the screen to move the board, as a share of the screen's height (0.1 = 10%). */
   drop = 0;
@@ -53,7 +53,8 @@ export class ViewWindow {
     this.side += (this.sideTarget - this.side) * k;
     if (!this.turning) this.side = this.sideTarget;
 
-    const d = this.depth * this.scale;
+    // Everything is worked out in the scene's own units: real metres divided by scale.
+    const d = this.depth / this.scale;
     this.glassPos.set(
       Math.sin(this.side) * Math.cos(this.tilt) * d,
       Math.sin(this.tilt) * d,
@@ -66,7 +67,7 @@ export class ViewWindow {
     // board sits behind the glass, so it moves a little less than the glass does; the
     // last factor makes up for that at a normal sitting distance.
     if (this.drop !== 0) {
-      const usual = NORMAL_EYE_DISTANCE / this.scale;
+      const usual = this.usualEye / this.scale;
       const slide = this.drop * (this.heightM / this.scale) * ((usual + d) / usual);
       this.glassPos.addScaledVector(this.up.set(0, 1, 0).applyQuaternion(this.glassQuat), slide);
     }
