@@ -96,6 +96,15 @@ window.addEventListener("pointermove", (e) => {
 window.addEventListener("pointerdown", () => (mouse.down = true));
 window.addEventListener("pointerup", () => (mouse.down = false));
 
+/**
+ * Whether to read the webcam picture as a mirror image. Tested on a MacBook: read the
+ * other way, leaning right moved the board the wrong way, so mirrored is the starting
+ * point. "Flip left and right" in Settings swaps it for cameras that behave differently.
+ */
+function cameraLooksMirrored(): boolean {
+  return !settings.flipLeftRight;
+}
+
 function updateEye(now: number, dt: number): void {
   const ease = (rate: number) => 1 - Math.exp(-dt * rate);
   if (mode === "head") {
@@ -106,7 +115,7 @@ function updateEye(now: number, dt: number): void {
         videoHeight: video.videoHeight,
         hfovDeg: settings.webcamFov,
         distanceScale: settings.distanceScale,
-        mirrored: settings.mirrored,
+        mirrored: cameraLooksMirrored(),
       }, tracker.latest.yaw);
       const off = webcamOffset();
       const t = now / 1000;
@@ -359,7 +368,7 @@ $("#calibrate").onclick = () => {
     videoHeight: video.videoHeight,
     hfovDeg: settings.webcamFov,
     distanceScale: 1,
-    mirrored: settings.mirrored,
+    mirrored: cameraLooksMirrored(),
   }, tracker.latest.yaw);
   settings.distanceScale = 0.5 / raw.z;
   saveSettings(settings);

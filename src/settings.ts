@@ -13,7 +13,8 @@ export interface Settings {
   depthCm: number;
   /** Moves the board down the screen, as a percentage of its height (negative moves it up). */
   dropPct: number;
-  mirrored: boolean;
+  /** Swaps which way leaning left and right moves the view. */
+  flipLeftRight: boolean;
   autoTurn: boolean;
   showCamera: boolean;
 }
@@ -30,7 +31,7 @@ export function defaultSettings(): Settings {
     tiltDeg: 25,
     depthCm: 20,
     dropPct: 8,
-    mirrored: false,
+    flipLeftRight: false,
     autoTurn: false,
     showCamera: false,
   };
