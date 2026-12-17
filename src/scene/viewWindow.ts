@@ -16,7 +16,7 @@ export class ViewWindow {
   /** How much bigger than life the scene is drawn. */
   scale = 1;
   /** Angle you look down at the board, radians. */
-  tilt = THREE.MathUtils.degToRad(52);
+  tilt = THREE.MathUtils.degToRad(30);
   /** How far behind the glass the middle of the board sits, metres. */
   depth = 0.2;
   /** Which side of the board you're on: 0 = White, PI = Black. Animated when the board turns. */

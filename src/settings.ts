@@ -25,7 +25,7 @@ export function defaultSettings(): Settings {
     webcamFov: 62,
     distanceScale: 1,
     zoom: 1,
-    tiltDeg: 52,
+    tiltDeg: 30,
     depthCm: 20,
     mirrored: false,
     autoTurn: false,

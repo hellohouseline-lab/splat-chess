@@ -72,14 +72,15 @@
       </label>
       <button id="calibrate">I'm sitting about 50 cm away</button>
       <p class="hint">Sit at arm's length, look at the screen and press this so distances come out right.</p>
-      <label class="check"><input type="checkbox" name="mirrored" /> Moving left looks like moving right (mirrored camera)</label>
+      <label class="check"><input type="checkbox" name="mirrored" /> Flip left and right</label>
+      <p class="hint">Tick this if leaning right moves the view the wrong way. Some cameras send a mirror image.</p>
 
       <h3>The view</h3>
       <label>Board size <output data-for="zoom"></output>
         <input type="range" name="zoom" min="0.5" max="2" step="0.05" />
       </label>
-      <label>Viewing angle <output data-for="tiltDeg"></output>
-        <input type="range" name="tiltDeg" min="25" max="80" step="1" />
+      <label>Viewing angle (lower is flatter) <output data-for="tiltDeg"></output>
+        <input type="range" name="tiltDeg" min="15" max="80" step="1" />
       </label>
       <label>Depth behind the screen <output data-for="depthCm"></output>
         <input type="range" name="depthCm" min="6" max="45" step="1" />
