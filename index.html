@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Splat Chess</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+
+    <header class="hud top">
+      <div class="brand">Splat Chess</div>
+      <div id="status" class="pill status">White to move</div>
+      <div id="tracking" class="pill tracking" data-state="off"><span class="dot"></span><span class="label">Looking around on its own</span></div>
+    </header>
+
+    <nav class="hud toolbar" aria-label="Game controls">
+      <button id="btn-undo" title="Take back the last move (U)">Undo <kbd>U</kbd></button>
+      <button id="btn-new" title="Start again (N)">New game <kbd>N</kbd></button>
+      <button id="btn-turn" title="Look from the other side (B)">Turn board <kbd>B</kbd></button>
+      <button id="btn-head" title="Switch head tracking on or off (H)">Head tracking <kbd>H</kbd></button>
+      <button id="btn-settings" title="Settings (S)">Settings <kbd>S</kbd></button>
+    </nav>
+
+    <ol id="moves" class="hud moves" aria-label="Moves so far"></ol>
+
+    <video id="webcam" playsinline muted></video>
+
+    <section id="intro" class="overlay">
+      <div class="card">
+        <p class="eyebrow">A chess board behind your screen</p>
+        <h1>Splat Chess</h1>
+        <p>Your webcam follows your head, and the board shifts as you move, as if your screen were a window. Lean left, lean right, get closer.</p>
+        <div class="actions">
+          <button id="start-webcam" class="primary">Use my webcam</button>
+          <button id="start-mouse">Skip the camera</button>
+        </div>
+        <p class="fine">The camera picture stays on this computer. Nothing is uploaded or recorded. For the strongest effect, sit at arm's length and close one eye<span class="desk-only">, and go full screen (press <kbd>F</kbd>)</span>.</p>
+        <p id="intro-error" class="error" hidden></p>
+      </div>
+    </section>
+
+    <section id="promotion" class="overlay" hidden>
+      <div class="card compact">
+        <h2>Your pawn becomes a…</h2>
+        <div class="choices">
+          <button data-piece="q"><span class="glyph">♛</span>Queen</button>
+          <button data-piece="r"><span class="glyph">♜</span>Rook</button>
+          <button data-piece="b"><span class="glyph">♝</span>Bishop</button>
+          <button data-piece="n"><span class="glyph">♞</span>Knight</button>
+        </div>
+        <button id="promotion-cancel" class="link">Cancel</button>
+      </div>
+    </section>
+
+    <aside id="settings" class="panel" hidden>
+      <div class="panel-head">
+        <h2>Settings</h2>
+        <button id="settings-close" class="link" aria-label="Close settings">Close</button>
+      </div>
+
+      <p class="readout" id="readout">Your eyes: not tracked</p>
+
+      <h3>Fit it to you</h3>
+      <label>Screen width <output data-for="screenWidthCm"></output>
+        <input type="range" name="screenWidthCm" min="20" max="90" step="0.5" />
+      </label>
+      <p class="hint">Measure the lit part of your screen from left edge to right edge.</p>
+      <label>Webcam field of view <output data-for="webcamFov"></output>
+        <input type="range" name="webcamFov" min="40" max="110" step="1" />
+      </label>
+      <button id="calibrate">I'm sitting about 50 cm away</button>
+      <p class="hint">Sit at arm's length, look at the screen and press this so distances come out right.</p>
+      <label class="check"><input type="checkbox" name="mirrored" /> Moving left looks like moving right (mirrored camera)</label>
+
+      <h3>The view</h3>
+      <label>Board size <output data-for="zoom"></output>
+        <input type="range" name="zoom" min="0.5" max="2" step="0.05" />
+      </label>
+      <label>Viewing angle <output data-for="tiltDeg"></output>
+        <input type="range" name="tiltDeg" min="25" max="80" step="1" />
+      </label>
+      <label>Depth behind the screen <output data-for="depthCm"></output>
+        <input type="range" name="depthCm" min="6" max="45" step="1" />
+      </label>
+
+      <h3>Playing</h3>
+      <label class="check"><input type="checkbox" name="autoTurn" /> Turn the board after every move</label>
+      <label class="check"><input type="checkbox" name="showCamera" /> Show the camera picture <kbd>C</kbd></label>
+
+      <button id="settings-reset" class="link">Reset all settings</button>
+      <p class="hint keys">Keys: <kbd>U</kbd> undo · <kbd>N</kbd> new game · <kbd>B</kbd> turn board · <kbd>H</kbd> head tracking · <kbd>C</kbd> camera · <kbd>F</kbd> full screen · <kbd>Esc</kbd> let go of a piece</p>
+    </aside>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

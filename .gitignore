@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+# copied from node_modules by scripts/copy-mediapipe.mjs
+public/mediapipe/
