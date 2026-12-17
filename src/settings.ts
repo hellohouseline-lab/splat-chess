@@ -1,5 +1,3 @@
-import { defaultDepth } from "./math/fit";
-
 export interface Settings {
   /** Physical width of your whole screen, in centimetres. */
   screenWidthCm: number;
@@ -7,40 +5,48 @@ export interface Settings {
   webcamFov: number;
   /** Set by "I'm about 50 cm away". Corrects the distance reading. */
   distanceScale: number;
+  /** How far your screen leans back from upright, degrees. */
+  tiltDeg: number;
+  /** From the desk up to the bottom edge of your screen, centimetres. */
+  deskGapCm: number;
+  /** Where your eyes usually are: centimetres above the middle of the picture... */
+  seatUpCm: number;
+  /** ...and centimetres out from the screen. The board is laid out to suit this seat. */
+  seatAwayCm: number;
+  /** True once you have pressed "This is where I sit". Until then the seat is measured each visit. */
+  seatChosen: boolean;
   /** Board size multiplier on top of the automatic fit. */
   zoom: number;
-  /** Viewing angle, degrees down from level. */
-  tiltDeg: number;
-  /** Middle of the board, centimetres behind the glass. */
-  depthCm: number;
-  /** 0 = the camera tracks with your head, 100 = the screen is a fixed window. */
-  windowPct: number;
   /** Moves the board down the screen, as a percentage of its height (negative moves it up). */
   dropPct: number;
-  /** Swaps which way leaning left and right moves the view. */
+  /** Swaps left and right, for webcams that send a mirror image. */
   flipLeftRight: boolean;
   autoTurn: boolean;
   showCamera: boolean;
 }
 
-const KEY = "splat-chess-settings-v2";
-/** Settings saved before the board was placed at a real depth behind the screen. */
-const OLD_KEY = "splat-chess-settings-v1";
-/** Old values that mean something different now, so they start fresh. */
-const NOT_CARRIED_OVER = ["depthCm", "zoom", "dropPct", "mirrored"];
+const KEY = "splat-chess-settings-v3";
+/** Settings saved by earlier versions, newest first. */
+const OLDER_KEYS = ["splat-chess-settings-v2", "splat-chess-settings-v1"];
+/** The old values that still mean the same thing. Everything else starts fresh. */
+const CARRIED_OVER = ["screenWidthCm", "webcamFov", "distanceScale", "tiltDeg", "autoTurn", "showCamera"];
 
 export function defaultSettings(): Settings {
   // A MacBook's screen is about 0.2 mm per CSS pixel; close enough to start.
   const screenWidthCm = Math.round(window.screen.width * 0.02 * 10) / 10;
+  // A phone is held in the hand, closer and tipped further back than a laptop on a desk.
+  const phone = screenWidthCm < 20;
   return {
     screenWidthCm,
     webcamFov: 62,
     distanceScale: 1,
+    tiltDeg: phone ? 30 : 20,
+    deskGapCm: phone ? 4 : 3,
+    seatUpCm: phone ? 0 : 4,
+    seatAwayCm: phone ? 32 : 55,
+    seatChosen: false,
     zoom: 1,
-    tiltDeg: 25,
-    depthCm: Math.round(defaultDepth(screenWidthCm / 100) * 100),
-    dropPct: 8,
-    windowPct: 0,
+    dropPct: 0,
     flipLeftRight: false,
     autoTurn: false,
     showCamera: false,
@@ -51,10 +57,12 @@ export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return { ...defaultSettings(), ...JSON.parse(raw) };
-    const old = localStorage.getItem(OLD_KEY);
-    if (old) {
-      const kept = JSON.parse(old) as Record<string, unknown>;
-      for (const key of NOT_CARRIED_OVER) delete kept[key];
+    for (const key of OLDER_KEYS) {
+      const old = localStorage.getItem(key);
+      if (!old) continue;
+      const saved = JSON.parse(old) as Record<string, unknown>;
+      const kept: Record<string, unknown> = {};
+      for (const name of CARRIED_OVER) if (name in saved) kept[name] = saved[name];
       return { ...defaultSettings(), ...kept };
     }
   } catch {

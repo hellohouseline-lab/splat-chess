@@ -1,6 +1,6 @@
 # Splat Chess
 
-A chess board that looks like it's sitting behind your screen. Your webcam follows your head, and the 3D view shifts as you move, so the screen acts like a window. Lean left, lean right, get closer. Everything on the board is made of Gaussian splats (the same tech as phone 3D scans), and you can play a real game on it.
+A chess board that looks like it's lying on your desk behind your screen. Your webcam finds your eyes, and the screen shows exactly what you would see if it were a hole you could look through. Move your head and you see the board from there, as you would the real thing. Everything on the board is made of Gaussian splats (the same tech as phone 3D scans), and you can play a real game on it.
 
 It's a fun personal project, inspired by "website feels too real" head-tracking demos.
 
@@ -34,20 +34,24 @@ Click a piece to pick it up, then click where it should go (or drag it). Glowing
 | `F` | Full screen |
 | `Esc` | Put a piece back down |
 
-## Fitting it to your screen
+## Fitting it to your desk
 
-The illusion is strongest when the app knows your real screen size and how far away you are. Open **Settings** (`S`):
+The picture is worked out from your real room, so it looks most real when the app knows a few real measurements. Open **Settings** (`S`):
 
 1. **Screen width**: measure the lit part of your screen, left edge to right edge, in centimetres.
-2. **I'm sitting about 50 cm away**: sit at arm's length, look at the screen, press it. This sets the distance reading.
-3. Leaning right should slide the camera right, like a tracking shot: the board glides left and you see it a little more from the right. If it goes the wrong way, tick **Flip left and right** (cameras differ in whether they send a mirror image).
+2. **Screen lean**: how far your screen leans back from upright. Match your real screen and the board lies flat on your desk. Most laptops sit at 15° to 25°.
+3. **Screen above the desk**: from the desk up to the bottom edge of the screen. About 3 cm on a laptop, more for a monitor on a stand.
+4. **I'm sitting about 50 cm away**: sit at arm's length, look at the screen, press it. This corrects the distance reading.
+5. **This is where I sit**: the board is laid out for where you were when the camera first found you. Press this to set it again and keep it.
 
-**Movement** chooses how the view follows you: **tracking** (the default) slides the camera with your head; **window** keeps the screen's edges fixed like a pane of glass, so the board seems to turn as you move. Anything in between blends the two. **Depth behind the screen** is how far back the board really stands, as if your screen were a window onto a table. Further back makes the whole board slide more against the screen's edges as you lean; the board grows to keep filling the screen, just as a real board would have to. **Viewing angle** (lower is flatter, like sitting at the table), **Board size** and **Board position** (higher or lower on the screen) change the look. Settings are saved in the browser.
+To check left and right: lean to your right and look at the line at the top of Settings. It should say "right". If it says "left", tick **Flip left and right** (a few webcams send a mirror image).
+
+**Board size** and **Board position** adjust the automatic layout. Lower on the screen means nearer to you on the desk. Settings are saved in the browser.
 
 ## How it works
 
 - **Head tracking**: Google's MediaPipe Face Landmarker finds your irises in the webcam picture. How far apart your pupils look gives your distance; where they are gives left/right and up/down. A One Euro filter smooths out jitter. (`src/tracking/`)
-- **Following your head**: the camera sits where your eye is. In tracking mode the picture keeps the framing it has from your usual seat, so the camera simply slides with you. In window mode it uses an "off-axis" frustum: the screen is treated as a fixed pane of glass, so the edges stay put while the scene behind shifts. The board is placed at a real distance behind the glass and sized to fill it, all in real centimetres. (`src/math/offAxis.ts`, `src/math/fit.ts`, `src/scene/viewWindow.ts`)
+- **True perspective**: the app keeps a model of the real room, in real centimetres. Your screen stands on the desk leaning back; a board lies flat on the desk behind it; your eye is wherever the webcam says. Each frame draws the pyramid of view from your eye through the four corners of the screen (an "off-axis" frustum). Nothing you do steers the picture, so nodding or leaning only changes where you look from. The board is sized so that it fills the screen from where you sit, which comes out close to a real board. (`src/math/desk.ts`, `src/math/offAxis.ts`, `src/scene/viewWindow.ts`)
 - **Splats**: rendered with [Spark](https://sparkjs.dev) on top of three.js. For now the board, table and all six piece shapes are generated in code from splats (with lighting baked in, like a real scan). (`src/splats/`)
 - **Rules**: [chess.js](https://github.com/jhlywa/chess.js) handles legal moves, check, mate and draws. `src/game/table.ts` keeps the pieces on screen in step with the game and animates every change.
 

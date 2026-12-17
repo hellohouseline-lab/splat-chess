@@ -1,7 +1,7 @@
 import "./style.css";
 import * as THREE from "three";
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
-import { fitBoardScale, usualEyeDistance } from "./math/fit";
+import { layoutBoard } from "./math/desk";
 import { ViewWindow } from "./scene/viewWindow";
 import { boardSplats, dustSplats, tableSplats } from "./splats/board";
 import { ChessTable, type GameStatus } from "./game/table";
@@ -41,6 +41,23 @@ function metresPerPx(): number {
   return settings.screenWidthCm / 100 / window.screen.width;
 }
 
+/** Where your eyes usually are, in the screen's frame. The board is laid out to suit this seat. */
+const home = new THREE.Vector3();
+let windowSpot = "";
+
+/** How far it is down the screen from the middle of the picture to the screen's bottom edge, metres. */
+function belowThePicture(): number {
+  const chromeTop = Math.max(0, window.outerHeight - window.innerHeight);
+  const middle = window.screenY + chromeTop + window.innerHeight / 2;
+  const px = Math.min(window.screen.height, Math.max(window.innerHeight / 2, window.screen.height - middle));
+  return px * metresPerPx();
+}
+
+/**
+ * Works out the real room: how big the picture is, where the desk is, and where
+ * the board lies on it. Run whenever the window or a setting changes. It is not run
+ * when your head moves: the board stays where it is in the room.
+ */
 function resize(): void {
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -48,23 +65,24 @@ function resize(): void {
   const mpp = metresPerPx();
   view.widthM = w * mpp;
   view.heightM = h * mpp;
-  // Size the board like a real one standing `depth` behind your screen, filling the window.
-  const fit = fitBoardScale({
-    screenW: view.widthM,
-    screenH: view.heightM,
-    eye: view.usualEye,
-    depth: view.depth,
-    tilt: view.tilt,
-  });
-  view.scale = fit * settings.zoom;
+  const lean = THREE.MathUtils.degToRad(settings.tiltDeg);
+  home.set(0, settings.seatUpCm / 100, settings.seatAwayCm / 100);
+  view.place(
+    layoutBoard(
+      {
+        screenW: view.widthM,
+        screenH: view.heightM,
+        lean,
+        deskBelow: belowThePicture() * Math.cos(lean) + settings.deskGapCm / 100,
+        seat: home,
+      },
+      { zoom: settings.zoom, nudgeDown: settings.dropPct / 100 },
+    ),
+  );
+  windowSpot = `${window.screenX},${window.screenY}`;
 }
 
 function applySettings(): void {
-  view.tilt = THREE.MathUtils.degToRad(settings.tiltDeg);
-  view.depth = settings.depthCm / 100;
-  view.usualEye = usualEyeDistance(settings.screenWidthCm / 100);
-  view.drop = settings.dropPct / 100;
-  view.windowAmount = settings.windowPct / 100;
   document.body.classList.toggle("show-camera", settings.showCamera);
   resize();
 }
@@ -90,7 +108,6 @@ let mode: Mode = "sway";
 const video = $<HTMLVideoElement>("#webcam");
 const tracker = new HeadTracker(video);
 const filters = { x: new OneEuroFilter(1.0, 8), y: new OneEuroFilter(1.0, 8), z: new OneEuroFilter(0.6, 4) };
-const home = view.home;
 const mouse = { x: 0, y: 0, down: false };
 const goal = new THREE.Vector3();
 let lastCameraEye: THREE.Vector3 | null = null;
@@ -113,10 +130,38 @@ function cameraLooksMirrored(): boolean {
   return settings.flipLeftRight;
 }
 
+/** Lays the board out for where your eyes are now. */
+function sitHere(eye: THREE.Vector3): void {
+  settings.seatUpCm = Math.round(Math.max(-30, Math.min(40, eye.y * 100)));
+  settings.seatAwayCm = Math.round(Math.max(20, Math.min(150, eye.z * 100)));
+  saveSettings(settings);
+  applySettings();
+}
+
+// The first time the camera finds you on a visit, it watches for a moment and then
+// lays the board out for where you are actually sitting.
+const settling = { since: 0, sum: new THREE.Vector3(), count: 0, done: false };
+function settleIntoSeat(now: number, eye: THREE.Vector3 | null): void {
+  if (settling.done || settings.seatChosen) return;
+  if (!eye) {
+    settling.count = 0;
+    return;
+  }
+  if (settling.count === 0) {
+    settling.since = now;
+    settling.sum.set(0, 0, 0);
+  }
+  settling.sum.add(eye);
+  settling.count++;
+  if (now - settling.since > 1500) {
+    sitHere(settling.sum.multiplyScalar(1 / settling.count));
+    settling.done = true;
+  }
+}
+
 function updateEye(now: number, dt: number): void {
-  home.z = view.usualEye;
   // Phones are held closer, so the mouse and idle sway move a little less there.
-  const reach = view.usualEye / 0.55;
+  const reach = home.z / 0.55;
   const ease = (rate: number) => 1 - Math.exp(-dt * rate);
   if (mode === "head") {
     const fresh = tracker.poll(now);
@@ -132,11 +177,13 @@ function updateEye(now: number, dt: number): void {
       const t = now / 1000;
       view.eye.set(filters.x.filter(p.x + off.x, t), filters.y.filter(p.y + off.y, t), filters.z.filter(p.z, t));
       lastCameraEye = view.eye.clone();
+      settleIntoSeat(now, view.eye);
       setTracking("on");
     } else if (now - tracker.lastSeenMs > 700) {
       view.eye.lerp(home, ease(1.5));
       Object.values(filters).forEach((f) => f.reset());
       lastCameraEye = null;
+      settleIntoSeat(now, null);
       setTracking("lost");
     }
     return;
@@ -339,8 +386,7 @@ const format: Partial<Record<keyof Settings, (v: number) => string>> = {
   webcamFov: (v) => `${v}°`,
   zoom: (v) => `${v.toFixed(2)}×`,
   tiltDeg: (v) => `${v}°`,
-  depthCm: (v) => `${v} cm`,
-  windowPct: (v) => (v === 0 ? "tracking" : v === 100 ? "window" : `${100 - v}% tracking`),
+  deskGapCm: (v) => `${v} cm`,
   dropPct: (v) => (v === 0 ? "centred" : `${Math.abs(v)}% ${v > 0 ? "lower" : "higher"}`),
 };
 
@@ -391,6 +437,16 @@ $("#calibrate").onclick = () => {
   showToast("Got it. Distances are now set from 50 cm");
 };
 
+$("#seat").onclick = () => {
+  if (mode !== "head" || !lastCameraEye) {
+    showToast("Turn on head tracking first, and sit how you normally would");
+    return;
+  }
+  settings.seatChosen = true;
+  sitHere(lastCameraEye);
+  showToast("Done. The board is laid out for where you're sitting");
+};
+
 const readout = $("#readout");
 function updateReadout(): void {
   if (settingsEl.hidden) return;
@@ -425,6 +481,8 @@ renderer.setAnimationLoop((now: number) => {
   dust.position.y = Math.sin(now / 3000) * 0.002;
   renderer.render(scene, view.camera);
   if (++frame % 10 === 0) updateReadout();
+  // Moving the window up or down the screen changes how far the desk is below it.
+  if (frame % 60 === 0 && windowSpot !== `${window.screenX},${window.screenY}`) resize();
 });
 
 // Handy for poking at things from the browser console.

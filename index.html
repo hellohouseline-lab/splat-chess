@@ -31,7 +31,7 @@
       <div class="card">
         <p class="eyebrow">A chess board behind your screen</p>
         <h1>Splat Chess</h1>
-        <p>Your webcam follows your head, and the board shifts as you move, as if your screen were a window. Lean left, lean right, get closer.</p>
+        <p>Your webcam finds your eyes, and your screen becomes a window onto a chessboard lying on the desk behind it. Move your head and you see it from there, just as you would the real thing.</p>
         <div class="actions">
           <button id="start-webcam" class="primary">Use my webcam</button>
           <button id="start-mouse">Skip the camera</button>
@@ -62,36 +62,39 @@
 
       <p class="readout" id="readout">Your eyes: not tracked</p>
 
-      <h3>Fit it to you</h3>
+      <h3>Your set-up</h3>
       <label>Screen width <output data-for="screenWidthCm"></output>
-        <input type="range" name="screenWidthCm" min="20" max="90" step="0.5" />
+        <input type="range" name="screenWidthCm" min="5" max="90" step="0.5" />
       </label>
       <p class="hint">Measure the lit part of your screen from left edge to right edge.</p>
+      <label>Screen lean <output data-for="tiltDeg"></output>
+        <input type="range" name="tiltDeg" min="0" max="50" step="1" />
+      </label>
+      <p class="hint">How far your screen leans back from upright. Match your real screen and the board lies flat on your desk. Most laptops sit at 15° to 25°.</p>
+      <label>Screen above the desk <output data-for="deskGapCm"></output>
+        <input type="range" name="deskGapCm" min="0" max="40" step="0.5" />
+      </label>
+      <p class="hint">From the desk up to the bottom edge of the screen. About 3 cm on a laptop, more for a monitor on a stand.</p>
+
+      <h3>Where you sit</h3>
+      <button id="calibrate">I'm sitting about 50 cm away</button>
+      <p class="hint">Sit at arm's length, look at the screen and press this so distances come out right.</p>
+      <button id="seat">This is where I sit</button>
+      <p class="hint">The board is laid out for where you were sitting when the camera first found you. Press this to set it again and keep it.</p>
       <label>Webcam field of view <output data-for="webcamFov"></output>
         <input type="range" name="webcamFov" min="40" max="110" step="1" />
       </label>
-      <button id="calibrate">I'm sitting about 50 cm away</button>
-      <p class="hint">Sit at arm's length, look at the screen and press this so distances come out right.</p>
       <label class="check"><input type="checkbox" name="flipLeftRight" /> Flip left and right</label>
-      <p class="hint">Tick this if leaning right moves the view the wrong way. Some cameras send a mirror image.</p>
+      <p class="hint">Lean to your right: the line at the top should say "right". If it says "left", tick this.</p>
 
-      <h3>The view</h3>
-      <label>Movement <output data-for="windowPct"></output>
-        <input type="range" name="windowPct" min="0" max="100" step="5" />
-      </label>
-      <p class="hint">Tracking slides the view with your head, like a camera on a track. Window keeps the screen's edges fixed, like looking through glass.</p>
+      <h3>The board</h3>
       <label>Board size <output data-for="zoom"></output>
         <input type="range" name="zoom" min="0.5" max="2" step="0.05" />
       </label>
-      <label>Viewing angle (lower is flatter) <output data-for="tiltDeg"></output>
-        <input type="range" name="tiltDeg" min="15" max="80" step="1" />
-      </label>
-      <label>Depth behind the screen <output data-for="depthCm"></output>
-        <input type="range" name="depthCm" min="5" max="80" step="1" />
-      </label>
       <label>Board position <output data-for="dropPct"></output>
-        <input type="range" name="dropPct" min="-15" max="30" step="1" />
+        <input type="range" name="dropPct" min="-20" max="20" step="1" />
       </label>
+      <p class="hint">Lower on the screen means nearer to you on the desk.</p>
 
       <h3>Playing</h3>
       <label class="check"><input type="checkbox" name="autoTurn" /> Turn the board after every move</label>
