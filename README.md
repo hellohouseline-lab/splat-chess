@@ -42,12 +42,12 @@ The illusion is strongest when the app knows your real screen size and how far a
 2. **I'm sitting about 50 cm away**: sit at arm's length, look at the screen, press it. This sets the distance reading.
 3. Leaning right should feel like looking through a window from further right. If the board moves the wrong way, tick **Flip left and right** (cameras differ in whether they send a mirror image).
 
-**Board size**, **Viewing angle** (lower is flatter, like sitting at the table) **Depth behind the screen** and **Board position** (higher or lower on the screen) change the look. Settings are saved in the browser.
+**Depth behind the screen** is how far back the board really stands, as if your screen were a window onto a table. Further back makes the whole board slide more against the screen's edges as you lean; the board grows to keep filling the screen, just as a real board would have to. **Viewing angle** (lower is flatter, like sitting at the table), **Board size** and **Board position** (higher or lower on the screen) change the look. Settings are saved in the browser.
 
 ## How it works
 
 - **Head tracking**: Google's MediaPipe Face Landmarker finds your irises in the webcam picture. How far apart your pupils look gives your distance; where they are gives left/right and up/down. A One Euro filter smooths out jitter. (`src/tracking/`)
-- **The window effect**: an "off-axis" camera. The screen is treated as a fixed pane of glass and your eye's real position decides the view through it, so the edges of the screen stay put while the scene behind shifts. (`src/math/offAxis.ts`, `src/scene/viewWindow.ts`)
+- **The window effect**: an "off-axis" camera. The screen is treated as a fixed pane of glass and your eye's real position decides the view through it, so the edges of the screen stay put while the scene behind shifts. The board is placed at a real distance behind the glass and sized to fill it, all in real centimetres. (`src/math/offAxis.ts`, `src/math/fit.ts`, `src/scene/viewWindow.ts`)
 - **Splats**: rendered with [Spark](https://sparkjs.dev) on top of three.js. For now the board, table and all six piece shapes are generated in code from splats (with lighting baked in, like a real scan). (`src/splats/`)
 - **Rules**: [chess.js](https://github.com/jhlywa/chess.js) handles legal moves, check, mate and draws. `src/game/table.ts` keeps the pieces on screen in step with the game and animates every change.
 
