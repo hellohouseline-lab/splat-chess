@@ -1,7 +1,6 @@
 import "./style.css";
 import * as THREE from "three";
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
-import { DEFAULT_EYE } from "./config";
 import { fitBoardScale, usualEyeDistance } from "./math/fit";
 import { ViewWindow } from "./scene/viewWindow";
 import { boardSplats, dustSplats, tableSplats } from "./splats/board";
@@ -65,6 +64,7 @@ function applySettings(): void {
   view.depth = settings.depthCm / 100;
   view.usualEye = usualEyeDistance(settings.screenWidthCm / 100);
   view.drop = settings.dropPct / 100;
+  view.windowAmount = settings.windowPct / 100;
   document.body.classList.toggle("show-camera", settings.showCamera);
   resize();
 }
@@ -90,7 +90,7 @@ let mode: Mode = "sway";
 const video = $<HTMLVideoElement>("#webcam");
 const tracker = new HeadTracker(video);
 const filters = { x: new OneEuroFilter(1.0, 8), y: new OneEuroFilter(1.0, 8), z: new OneEuroFilter(0.6, 4) };
-const home = new THREE.Vector3(DEFAULT_EYE.x, DEFAULT_EYE.y, DEFAULT_EYE.z);
+const home = view.home;
 const mouse = { x: 0, y: 0, down: false };
 const goal = new THREE.Vector3();
 let lastCameraEye: THREE.Vector3 | null = null;
@@ -106,12 +106,11 @@ window.addEventListener("pointerdown", () => (mouse.down = true));
 window.addEventListener("pointerup", () => (mouse.down = false));
 
 /**
- * Whether to read the webcam picture as a mirror image. Tested on a MacBook: read the
- * other way, leaning right moved the board the wrong way, so mirrored is the starting
- * point. "Flip left and right" in Settings swaps it for cameras that behave differently.
+ * Whether to read the webcam picture as a mirror image. Webcams normally send the
+ * picture unmirrored; "Flip left and right" in Settings is for ones that don't.
  */
 function cameraLooksMirrored(): boolean {
-  return !settings.flipLeftRight;
+  return settings.flipLeftRight;
 }
 
 function updateEye(now: number, dt: number): void {
@@ -143,15 +142,15 @@ function updateEye(now: number, dt: number): void {
     return;
   }
   if (mode === "mouse") {
-    if (!mouse.down) goal.set(home.x + mouse.x * 0.16 * reach, home.y + mouse.y * 0.1 * reach, home.z);
+    if (!mouse.down) goal.set(home.x + mouse.x * 0.12 * reach, home.y + mouse.y * 0.07 * reach, home.z);
     view.eye.lerp(goal, ease(6));
     return;
   }
   const t = now / 1000;
   goal.set(
-    home.x + Math.sin(t * 0.45) * 0.13 * reach,
-    home.y + Math.sin(t * 0.31) * 0.05 * reach,
-    home.z + Math.sin(t * 0.21) * 0.07 * reach,
+    home.x + Math.sin(t * 0.45) * 0.07 * reach,
+    home.y + Math.sin(t * 0.31) * 0.03 * reach,
+    home.z + Math.sin(t * 0.21) * 0.04 * reach,
   );
   view.eye.lerp(goal, ease(3));
 }
@@ -341,6 +340,7 @@ const format: Partial<Record<keyof Settings, (v: number) => string>> = {
   zoom: (v) => `${v.toFixed(2)}×`,
   tiltDeg: (v) => `${v}°`,
   depthCm: (v) => `${v} cm`,
+  windowPct: (v) => (v === 0 ? "tracking" : v === 100 ? "window" : `${100 - v}% tracking`),
   dropPct: (v) => (v === 0 ? "centred" : `${Math.abs(v)}% ${v > 0 ? "lower" : "higher"}`),
 };
 

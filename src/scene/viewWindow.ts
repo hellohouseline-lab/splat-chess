@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { clampEye, offAxisFrustum } from "../math/offAxis";
+import { DEFAULT_EYE } from "../config";
+import { clampEye, framingEye, offAxisFrustum } from "../math/offAxis";
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -28,7 +29,11 @@ export class ViewWindow {
   private sideTarget = 0;
   readonly target = new THREE.Vector3(0, 0.008, -0.006);
   /** Your eye, in metres, relative to the centre of the canvas (x right, y up, z towards you). */
-  readonly eye = new THREE.Vector3(0, 0.04, 0.55);
+  readonly eye = new THREE.Vector3(DEFAULT_EYE.x, DEFAULT_EYE.y, DEFAULT_EYE.z);
+  /** Where your eye usually is. The picture is framed from here. */
+  readonly home = new THREE.Vector3(DEFAULT_EYE.x, DEFAULT_EYE.y, DEFAULT_EYE.z);
+  /** 0 = the camera tracks with your head; 1 = the screen is a fixed window. */
+  windowAmount = 0;
 
   private readonly glassPos = new THREE.Vector3();
   private readonly glassQuat = new THREE.Quaternion();
@@ -77,7 +82,14 @@ export class ViewWindow {
     const s = 1 / this.scale;
     const local = new THREE.Vector3(eye.x * s, eye.y * s, eye.z * s);
     const near = 0.01;
-    const f = offAxisFrustum(local, (this.widthM / 2) * s, (this.heightM / 2) * s, near);
+    // The camera sits at your eye; the frame is set from `framingEye` (see there).
+    const framed = framingEye(eye, clampEye(this.home), this.windowAmount);
+    const f = offAxisFrustum(
+      { x: framed.x * s, y: framed.y * s, z: framed.z * s },
+      (this.widthM / 2) * s,
+      (this.heightM / 2) * s,
+      near,
+    );
 
     this.camera.position.copy(local).applyQuaternion(this.glassQuat).add(this.glassPos);
     this.camera.quaternion.copy(this.glassQuat);

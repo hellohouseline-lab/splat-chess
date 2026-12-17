@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampEye, offAxisFrustum } from "./offAxis";
+import { clampEye, framingEye, offAxisFrustum } from "./offAxis";
 
 describe("offAxisFrustum", () => {
   it("is symmetric when the eye is centred", () => {
@@ -36,5 +36,24 @@ describe("clampEye", () => {
   it("never lets the eye touch or pass the glass", () => {
     expect(clampEye({ x: 0, y: 0, z: -1 }).z).toBeGreaterThan(0.1);
     expect(clampEye({ x: 5, y: -5, z: 0.5 })).toEqual({ x: 0.6, y: -0.5, z: 0.5 });
+  });
+});
+
+describe("framingEye", () => {
+  const home = { x: 0, y: 0.04, z: 0.55 };
+  const eye = { x: 0.1, y: 0.0, z: 0.45 };
+
+  it("frames from home when tracking, so the frame moves with you", () => {
+    expect(framingEye(eye, home, 0)).toEqual(home);
+  });
+
+  it("frames from your eye when acting as a window", () => {
+    expect(framingEye(eye, home, 1)).toEqual(eye);
+  });
+
+  it("blends between the two", () => {
+    const f = framingEye(eye, home, 0.25);
+    expect(f.x).toBeCloseTo(0.025);
+    expect(f.z).toBeCloseTo(0.525);
   });
 });

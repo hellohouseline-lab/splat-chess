@@ -13,6 +13,8 @@ export interface Settings {
   tiltDeg: number;
   /** Middle of the board, centimetres behind the glass. */
   depthCm: number;
+  /** 0 = the camera tracks with your head, 100 = the screen is a fixed window. */
+  windowPct: number;
   /** Moves the board down the screen, as a percentage of its height (negative moves it up). */
   dropPct: number;
   /** Swaps which way leaning left and right moves the view. */
@@ -38,6 +40,7 @@ export function defaultSettings(): Settings {
     tiltDeg: 25,
     depthCm: Math.round(defaultDepth(screenWidthCm / 100) * 100),
     dropPct: 8,
+    windowPct: 0,
     flipLeftRight: false,
     autoTurn: false,
     showCamera: false,

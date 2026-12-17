@@ -76,6 +76,10 @@
       <p class="hint">Tick this if leaning right moves the view the wrong way. Some cameras send a mirror image.</p>
 
       <h3>The view</h3>
+      <label>Movement <output data-for="windowPct"></output>
+        <input type="range" name="windowPct" min="0" max="100" step="5" />
+      </label>
+      <p class="hint">Tracking slides the view with your head, like a camera on a track. Window keeps the screen's edges fixed, like looking through glass.</p>
       <label>Board size <output data-for="zoom"></output>
         <input type="range" name="zoom" min="0.5" max="2" step="0.05" />
       </label>

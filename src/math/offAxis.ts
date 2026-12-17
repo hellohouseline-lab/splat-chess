@@ -28,6 +28,21 @@ export function offAxisFrustum(eye: Vec3Like, halfWidth: number, halfHeight: num
   };
 }
 
+/**
+ * Where the view is framed from. With `windowAmount` at 1 the frame follows your eye,
+ * so the screen's edges stay fixed like a pane of glass and the board seems to turn as
+ * you move. At 0 the frame stays as it was from `home`, so the camera simply slides
+ * with your head like a tracking shot: the board glides across the screen the other
+ * way, near parts faster than far ones.
+ */
+export function framingEye(eye: Vec3Like, home: Vec3Like, windowAmount: number): Vec3Like {
+  return {
+    x: home.x + (eye.x - home.x) * windowAmount,
+    y: home.y + (eye.y - home.y) * windowAmount,
+    z: home.z + (eye.z - home.z) * windowAmount,
+  };
+}
+
 /** Keeps the eye in a sensible box in front of the screen so the maths never breaks. */
 export function clampEye(eye: Vec3Like): Vec3Like {
   return {
